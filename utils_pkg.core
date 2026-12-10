@@ -50,9 +50,11 @@ CAPI=2:
 #                                            (TMR majority); tb_pkg sbi checks
 #                               ft_pkg     : no redundant "when others" (-Wothers)
 # 2026-11-27  1.12.0   mrosiere gray_pkg   : bin2gray, gray2bin ; tb_pkg gray
+# 2026-12-10  1.12.1   mrosiere core       : one target per scenario in every
+#                                            tb_ft configuration
 #-----------------------------------------------------------------------------
 
-name        : asylum:utils:pkg:1.12.0
+name        : asylum:utils:pkg:1.12.1
 description : VHDL Utility Package
 
 #=========================================
@@ -337,7 +339,12 @@ targets:
 
   #---------------------------------------
   # tb_ft : ft_enc, ft_dec and ft_dff of one algorithm (FT_ALGO, WIDTH).
-  # Reference configuration USE_ECC 32 bits : one target per scenario.
+  # Reference configuration USE_ECC 32 bits : build-only base sim_ft_ecc32
+  # and one target per scenario. Every other configuration (sim_ft_none,
+  # _parity_odd, _parity_even, _tmr : 4 bits, _ecc4) also has one
+  # sim_ft_<config>_<test> target per scenario (generated). Each target
+  # repeats the generics of its configuration : FuseSoC replaces the
+  # parameters list of an inherited target.
   #---------------------------------------
   #---------------------------------------
   sim_ft_ecc32: &sim_ft
@@ -453,52 +460,502 @@ targets:
       - WIDTH=32
 
   #---------------------------------------
-  sim_ft_none:
+  sim_ft_none_no_error:
   #---------------------------------------
     << : *sim_ft
-    description     : tb_ft, USE_NONE, 4 bits - every scenario
+    description     : tb_ft, USE_NONE, 4 bits - encoded word and decoded word without error
     parameters      :
-      - TESTS_LIST=no_error,single,double,triple,sizes,empty_word,dff_reset,dff_write,dff_inject,dff_reset_fault
+      - TESTS_LIST=no_error
       - FT_ALGO=USE_NONE
       - WIDTH=4
 
   #---------------------------------------
-  sim_ft_parity_odd:
+  sim_ft_none_single:
   #---------------------------------------
     << : *sim_ft
-    description     : tb_ft, USE_PARITY_ODD, 4 bits - every scenario
+    description     : tb_ft, USE_NONE, 4 bits - every single bit flip of the encoded word
     parameters      :
-      - TESTS_LIST=no_error,single,double,triple,sizes,empty_word,dff_reset,dff_write,dff_inject,dff_reset_fault
+      - TESTS_LIST=single
+      - FT_ALGO=USE_NONE
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_none_double:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_NONE, 4 bits - every pair of bit flips
+    parameters      :
+      - TESTS_LIST=double
+      - FT_ALGO=USE_NONE
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_none_triple:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_NONE, 4 bits - every triple of bit flips
+    parameters      :
+      - TESTS_LIST=triple
+      - FT_ALGO=USE_NONE
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_none_sizes:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_NONE, 4 bits - encoded_size and decoded_size of 1 to 502 data bits
+    parameters      :
+      - TESTS_LIST=sizes
+      - FT_ALGO=USE_NONE
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_none_empty_word:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_NONE, 4 bits - 0 data bit, sizes, encode and decode, ft_dff of 0 bit
+    parameters      :
+      - TESTS_LIST=empty_word
+      - FT_ALGO=USE_NONE
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_none_dff_reset:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_NONE, 4 bits - ft_dff reset value, no error flag
+    parameters      :
+      - TESTS_LIST=dff_reset
+      - FT_ALGO=USE_NONE
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_none_dff_write:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_NONE, 4 bits - ft_dff write and hold
+    parameters      :
+      - TESTS_LIST=dff_write
+      - FT_ALGO=USE_NONE
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_none_dff_inject:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_NONE, 4 bits - ft_dff fault injection, error flags and self refresh
+    parameters      :
+      - TESTS_LIST=dff_inject
+      - FT_ALGO=USE_NONE
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_none_dff_reset_fault:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_NONE, 4 bits - ft_dff asynchronous reset after a fault
+    parameters      :
+      - TESTS_LIST=dff_reset_fault
+      - FT_ALGO=USE_NONE
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_parity_odd_no_error:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_PARITY_ODD, 4 bits - encoded word and decoded word without error
+    parameters      :
+      - TESTS_LIST=no_error
       - FT_ALGO=USE_PARITY_ODD
       - WIDTH=4
 
   #---------------------------------------
-  sim_ft_parity_even:
+  sim_ft_parity_odd_single:
   #---------------------------------------
     << : *sim_ft
-    description     : tb_ft, USE_PARITY_EVEN, 4 bits - every scenario
+    description     : tb_ft, USE_PARITY_ODD, 4 bits - every single bit flip of the encoded word
     parameters      :
-      - TESTS_LIST=no_error,single,double,triple,sizes,empty_word,dff_reset,dff_write,dff_inject,dff_reset_fault
+      - TESTS_LIST=single
+      - FT_ALGO=USE_PARITY_ODD
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_parity_odd_double:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_PARITY_ODD, 4 bits - every pair of bit flips
+    parameters      :
+      - TESTS_LIST=double
+      - FT_ALGO=USE_PARITY_ODD
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_parity_odd_triple:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_PARITY_ODD, 4 bits - every triple of bit flips
+    parameters      :
+      - TESTS_LIST=triple
+      - FT_ALGO=USE_PARITY_ODD
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_parity_odd_sizes:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_PARITY_ODD, 4 bits - encoded_size and decoded_size of 1 to 502 data bits
+    parameters      :
+      - TESTS_LIST=sizes
+      - FT_ALGO=USE_PARITY_ODD
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_parity_odd_empty_word:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_PARITY_ODD, 4 bits - 0 data bit, sizes, encode and decode, ft_dff of 0 bit
+    parameters      :
+      - TESTS_LIST=empty_word
+      - FT_ALGO=USE_PARITY_ODD
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_parity_odd_dff_reset:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_PARITY_ODD, 4 bits - ft_dff reset value, no error flag
+    parameters      :
+      - TESTS_LIST=dff_reset
+      - FT_ALGO=USE_PARITY_ODD
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_parity_odd_dff_write:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_PARITY_ODD, 4 bits - ft_dff write and hold
+    parameters      :
+      - TESTS_LIST=dff_write
+      - FT_ALGO=USE_PARITY_ODD
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_parity_odd_dff_inject:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_PARITY_ODD, 4 bits - ft_dff fault injection, error flags and self refresh
+    parameters      :
+      - TESTS_LIST=dff_inject
+      - FT_ALGO=USE_PARITY_ODD
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_parity_odd_dff_reset_fault:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_PARITY_ODD, 4 bits - ft_dff asynchronous reset after a fault
+    parameters      :
+      - TESTS_LIST=dff_reset_fault
+      - FT_ALGO=USE_PARITY_ODD
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_parity_even_no_error:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_PARITY_EVEN, 4 bits - encoded word and decoded word without error
+    parameters      :
+      - TESTS_LIST=no_error
       - FT_ALGO=USE_PARITY_EVEN
       - WIDTH=4
 
   #---------------------------------------
-  sim_ft_tmr:
+  sim_ft_parity_even_single:
   #---------------------------------------
     << : *sim_ft
-    description     : tb_ft, USE_TMR, 4 bits - every scenario
+    description     : tb_ft, USE_PARITY_EVEN, 4 bits - every single bit flip of the encoded word
     parameters      :
-      - TESTS_LIST=no_error,single,double,triple,sizes,empty_word,dff_reset,dff_write,dff_inject,dff_reset_fault
+      - TESTS_LIST=single
+      - FT_ALGO=USE_PARITY_EVEN
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_parity_even_double:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_PARITY_EVEN, 4 bits - every pair of bit flips
+    parameters      :
+      - TESTS_LIST=double
+      - FT_ALGO=USE_PARITY_EVEN
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_parity_even_triple:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_PARITY_EVEN, 4 bits - every triple of bit flips
+    parameters      :
+      - TESTS_LIST=triple
+      - FT_ALGO=USE_PARITY_EVEN
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_parity_even_sizes:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_PARITY_EVEN, 4 bits - encoded_size and decoded_size of 1 to 502 data bits
+    parameters      :
+      - TESTS_LIST=sizes
+      - FT_ALGO=USE_PARITY_EVEN
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_parity_even_empty_word:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_PARITY_EVEN, 4 bits - 0 data bit, sizes, encode and decode, ft_dff of 0 bit
+    parameters      :
+      - TESTS_LIST=empty_word
+      - FT_ALGO=USE_PARITY_EVEN
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_parity_even_dff_reset:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_PARITY_EVEN, 4 bits - ft_dff reset value, no error flag
+    parameters      :
+      - TESTS_LIST=dff_reset
+      - FT_ALGO=USE_PARITY_EVEN
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_parity_even_dff_write:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_PARITY_EVEN, 4 bits - ft_dff write and hold
+    parameters      :
+      - TESTS_LIST=dff_write
+      - FT_ALGO=USE_PARITY_EVEN
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_parity_even_dff_inject:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_PARITY_EVEN, 4 bits - ft_dff fault injection, error flags and self refresh
+    parameters      :
+      - TESTS_LIST=dff_inject
+      - FT_ALGO=USE_PARITY_EVEN
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_parity_even_dff_reset_fault:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_PARITY_EVEN, 4 bits - ft_dff asynchronous reset after a fault
+    parameters      :
+      - TESTS_LIST=dff_reset_fault
+      - FT_ALGO=USE_PARITY_EVEN
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_tmr_no_error:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_TMR, 4 bits - encoded word and decoded word without error
+    parameters      :
+      - TESTS_LIST=no_error
       - FT_ALGO=USE_TMR
       - WIDTH=4
 
   #---------------------------------------
-  sim_ft_ecc4:
+  sim_ft_tmr_single:
   #---------------------------------------
     << : *sim_ft
-    description     : tb_ft, USE_ECC, 4 bits - every scenario
+    description     : tb_ft, USE_TMR, 4 bits - every single bit flip of the encoded word
     parameters      :
-      - TESTS_LIST=no_error,single,double,ecc_syndrome,sizes,empty_word,dff_reset,dff_write,dff_inject,dff_reset_fault
+      - TESTS_LIST=single
+      - FT_ALGO=USE_TMR
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_tmr_double:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_TMR, 4 bits - every pair of bit flips
+    parameters      :
+      - TESTS_LIST=double
+      - FT_ALGO=USE_TMR
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_tmr_triple:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_TMR, 4 bits - every triple of bit flips
+    parameters      :
+      - TESTS_LIST=triple
+      - FT_ALGO=USE_TMR
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_tmr_sizes:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_TMR, 4 bits - encoded_size and decoded_size of 1 to 502 data bits
+    parameters      :
+      - TESTS_LIST=sizes
+      - FT_ALGO=USE_TMR
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_tmr_empty_word:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_TMR, 4 bits - 0 data bit, sizes, encode and decode, ft_dff of 0 bit
+    parameters      :
+      - TESTS_LIST=empty_word
+      - FT_ALGO=USE_TMR
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_tmr_dff_reset:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_TMR, 4 bits - ft_dff reset value, no error flag
+    parameters      :
+      - TESTS_LIST=dff_reset
+      - FT_ALGO=USE_TMR
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_tmr_dff_write:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_TMR, 4 bits - ft_dff write and hold
+    parameters      :
+      - TESTS_LIST=dff_write
+      - FT_ALGO=USE_TMR
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_tmr_dff_inject:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_TMR, 4 bits - ft_dff fault injection, error flags and self refresh
+    parameters      :
+      - TESTS_LIST=dff_inject
+      - FT_ALGO=USE_TMR
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_tmr_dff_reset_fault:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_TMR, 4 bits - ft_dff asynchronous reset after a fault
+    parameters      :
+      - TESTS_LIST=dff_reset_fault
+      - FT_ALGO=USE_TMR
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_ecc4_no_error:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_ECC, 4 bits - encoded word and decoded word without error
+    parameters      :
+      - TESTS_LIST=no_error
+      - FT_ALGO=USE_ECC
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_ecc4_single:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_ECC, 4 bits - every single bit flip of the encoded word
+    parameters      :
+      - TESTS_LIST=single
+      - FT_ALGO=USE_ECC
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_ecc4_double:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_ECC, 4 bits - every pair of bit flips
+    parameters      :
+      - TESTS_LIST=double
+      - FT_ALGO=USE_ECC
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_ecc4_ecc_syndrome:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_ECC, 4 bits - SEC-DED limits, wrong correction and syndromes outside the word
+    parameters      :
+      - TESTS_LIST=ecc_syndrome
+      - FT_ALGO=USE_ECC
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_ecc4_sizes:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_ECC, 4 bits - encoded_size and decoded_size of 1 to 502 data bits
+    parameters      :
+      - TESTS_LIST=sizes
+      - FT_ALGO=USE_ECC
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_ecc4_empty_word:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_ECC, 4 bits - 0 data bit, sizes, encode and decode, ft_dff of 0 bit
+    parameters      :
+      - TESTS_LIST=empty_word
+      - FT_ALGO=USE_ECC
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_ecc4_dff_reset:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_ECC, 4 bits - ft_dff reset value, no error flag
+    parameters      :
+      - TESTS_LIST=dff_reset
+      - FT_ALGO=USE_ECC
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_ecc4_dff_write:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_ECC, 4 bits - ft_dff write and hold
+    parameters      :
+      - TESTS_LIST=dff_write
+      - FT_ALGO=USE_ECC
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_ecc4_dff_inject:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_ECC, 4 bits - ft_dff fault injection, error flags and self refresh
+    parameters      :
+      - TESTS_LIST=dff_inject
+      - FT_ALGO=USE_ECC
+      - WIDTH=4
+
+  #---------------------------------------
+  sim_ft_ecc4_dff_reset_fault:
+  #---------------------------------------
+    << : *sim_ft
+    description     : tb_ft, USE_ECC, 4 bits - ft_dff asynchronous reset after a fault
+    parameters      :
+      - TESTS_LIST=dff_reset_fault
       - FT_ALGO=USE_ECC
       - WIDTH=4
 
