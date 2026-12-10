@@ -50,9 +50,11 @@ CAPI=2:
 #                                            (TMR majority); tb_pkg sbi checks
 #                               ft_pkg     : no redundant "when others" (-Wothers)
 # 2026-11-27  1.12.0   mrosiere gray_pkg   : bin2gray, gray2bin ; tb_pkg gray
+# 2026-12-10  1.12.1   mrosiere core       : one target per scenario in every
+#                                            tb_ft configuration
 #-----------------------------------------------------------------------------
 
-name        : asylum:utils:pkg:1.12.0
+name        : asylum:utils:pkg:1.12.1
 description : VHDL Utility Package
 
 #=========================================
