@@ -139,7 +139,7 @@ The cores of the Asylum IPs are published in the FuseSoC library [asylum-cores](
 ```bash
 pip install fusesoc
 fusesoc library add https://github.com/deuskane/asylum-cores
-fusesoc run --target sim_ft_tmr asylum:utils:pkg  # needs GHDL
+fusesoc run --target sim_ft_tmr_dff_inject asylum:utils:pkg  # needs GHDL
 ```
 
 To use the packages, add `asylum:utils:pkg` to the `depend` list of your core, then use them from library `asylum`. For example, a 16-bit register protected by ECC, with scrubbing:
@@ -319,8 +319,7 @@ The testbenches were checked with 84 mutants of the RTL (one change in a copy of
 | `sim` | - | Base of the `sim_*` targets (GHDL options) |
 | `sim_ft_ecc32` | `tb_ft_cfg` | Reference configuration of `tb_ft` (`USE_ECC`, 32 bits): build and elaboration only (`TESTS_LIST` empty), base of the scenario targets |
 | `sim_ft_ecc32_<name>` | `tb_ft_cfg` | One target per scenario that applies to ECC: `sim_ft_ecc32_no_error`, `_single`, `_double`, `_ecc_syndrome`, `_sizes`, `_empty_word`, `_dff_reset`, `_dff_write`, `_dff_inject`, `_dff_reset_fault` (4043 checks in all) |
-| `sim_ft_none`, `sim_ft_parity_odd`, `sim_ft_parity_even`, `sim_ft_tmr` | `tb_ft_cfg` | 4 bits, every scenario but `ecc_syndrome` (2420, 2453, 2453 and 3272 checks) |
-| `sim_ft_ecc4` | `tb_ft_cfg` | `USE_ECC`, 4 bits, every scenario but `triple` (2449 checks) |
+| `sim_ft_<config>_<name>` | `tb_ft_cfg` | The other configurations of `tb_ft` (table below): one target per scenario that applies, e.g. `sim_ft_tmr_triple`, `sim_ft_ecc4_ecc_syndrome` |
 | `sim_pkg` | `tb_pkg` | Build and elaboration of `tb_pkg` only |
 | `sim_pkg_<name>` | `tb_pkg` | One target per scenario: `sim_pkg_logic`, `_convert`, `_math`, `_gray`, `_string`, `_list`, `_sbi`, `_pbi`, `_ft_ranges` (3455 checks in all) |
 | `lint_ghdl` | `asylum.ft_enc_wrapper` | GHDL `-Wall` analysis of every package and elaboration of [syn/ft_enc_wrapper.vhd](syn/ft_enc_wrapper.vhd), which uses every package but `gray_pkg` (synthesized by the lint of `fifo_async` in asylum-component-fifo) |
@@ -328,7 +327,16 @@ The testbenches were checked with 84 mutants of the RTL (one change in a copy of
 | `syn_<config>` | same | Synthesis with Yosys, Artix-7 and sky130 (see [Resources](#resources)), same 6 configurations as `lint_ghdl_synth_<config>` |
 | `emu_ng_medium_ft_dff_<algo>` | `top_ft_dff` | NanoXplore NXmap synthesis for the NG-MEDIUM (`none`, `parity_odd`, `parity_even`, `tmr`, `ecc`), 32 bits; needs NXmap, not run by the CI |
 
-The reference configuration of a testbench has a build-only base target and one target per scenario: one CI job per scenario, a failure is isolated. Every other configuration has one target that runs its whole list: the `TEST <i>/<N>` header names a failing scenario. FuseSoC replaces the `parameters` list of an inherited target, so each target repeats the generics of its configuration.
+Each scenario of each configuration is its own target `sim_<config>_<name>`: one CI job per scenario, a failure is isolated, and each run starts from reset. The reference configuration of a testbench also has a build-only base target. No target runs a whole list: give one with `--TESTS_LIST` (see [How to Run](#how-to-run)). FuseSoC replaces the `parameters` list of an inherited target, so each target repeats the generics of its configuration.
+
+| Configuration (`sim_ft_<config>_<name>`) | `FT_ALGO` | `WIDTH` | Scenarios | Checks in all |
+|------|-----------|---------|-----------|--------|
+| `ecc32` (reference) | `USE_ECC` | 32 | every one but `triple` | 4043 |
+| `none` | `USE_NONE` | 4 | every one but `ecc_syndrome` | 2420 |
+| `parity_odd` | `USE_PARITY_ODD` | 4 | every one but `ecc_syndrome` | 2453 |
+| `parity_even` | `USE_PARITY_EVEN` | 4 | every one but `ecc_syndrome` | 2453 |
+| `tmr` | `USE_TMR` | 4 | every one but `ecc_syndrome` | 3272 |
+| `ecc4` | `USE_ECC` | 4 | every one but `triple` | 2449 |
 
 Every `sim_*`, `lint_*` and `syn_*` target is a job of the [GitHub CI](https://github.com/deuskane/asylum-utils-pkg/actions/workflows/ci.yml), run in the [asylum-env](https://github.com/deuskane/asylum-ci) image (GHDL, FuseSoC, UVVM, Yosys). The `sim`, `lint` and `syn` badges count the passed and failed targets of the last run on `main`.
 
@@ -339,7 +347,8 @@ From a clone of [asylum-project](https://github.com/deuskane/asylum-project) (GH
 ```bash
 make help                        # variables, rules and targets
 make sim_ft_ecc32_dff_inject     # one scenario, log in log/
-make sim_ft_tmr                  # every scenario of a configuration
+make sim_ft_tmr_triple           # one scenario of another configuration
+make TARGETS_FILTER=^sim_ft_tmr_ nonreg_sim  # every scenario of a configuration
 make nonreg_sim                  # every sim_* target
 make nonreg_lint                 # every lint_* target
 make nonreg_syn                  # every syn_* target (Yosys, figures of Resources)
@@ -360,7 +369,7 @@ cd build/asylum_utils_pkg_1.12.0/sim_ft_ecc32-ghdl
 make run EXTRA_OPTIONS="-gTESTS_LIST=single,dff_inject -gFT_ALGO=USE_ECC -gWIDTH=32"
 ```
 
-To add a scenario: a procedure in a scenario package, its name in `C_TESTS` (and in `test_applies` if it does not apply to every algorithm) and its case in `run_test` of the `tests_pkg`, a `sim_ft_ecc32_<name>` (or `sim_pkg_<name>`) target and the name in the `TESTS_LIST` of the other configurations in [utils_pkg.core](utils_pkg.core), then `make mk/targets.txt` and `make ci_generate`.
+To add a scenario: a procedure in a scenario package, its name in `C_TESTS` (and in `test_applies` if it does not apply to every algorithm) and its case in `run_test` of the `tests_pkg`, a `sim_ft_<config>_<name>` target in each configuration it applies to (or a `sim_pkg_<name>` target) in [utils_pkg.core](utils_pkg.core), then `make mk/targets.txt` and `make ci_generate`.
 
 Outside the CI, GHDL writes a waveform `dut.fst`.
 
