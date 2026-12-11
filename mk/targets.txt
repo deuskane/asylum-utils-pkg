@@ -1,3 +1,5 @@
+_sim_ft_ecc32                      : tb_ft, USE_ECC, 32 bits - build only (elaboration, no check), leading _ keeps it out of the CI and of nonreg_sim (scenarios of TESTS_LIST)
+_sim_pkg                           : tb_pkg - build only (elaboration, no check), leading _ keeps it out of the CI and of nonreg_sim (scenarios of TESTS_LIST)
 default                            : Default Target
 emu_ng_medium_ft_dff_ecc           : NanoXplore NG_MEDIUM with tf_dff ecc
 emu_ng_medium_ft_dff_none          : NanoXplore NG_MEDIUM with tf_dff none
@@ -12,7 +14,6 @@ lint_ghdl_synth_ft_dff_ecc         : Synthesis check of ft_dff, USE_ECC with SEL
 lint_ghdl_synth_ft_enc_ecc         : Synthesis check of ft_enc_wrapper, USE_ECC, 32 bits
 lint_ghdl_synth_ft_enc_parity_odd  : Synthesis check of ft_enc_wrapper, USE_PARITY_ODD, 32 bits
 sim                                : Default Target for Simulation (base of the sim_* targets)
-sim_ft_ecc32                       : tb_ft, USE_ECC, 32 bits - build only (scenarios of TESTS_LIST)
 sim_ft_ecc32_dff_inject            : tb_ft, USE_ECC, 32 bits - ft_dff fault injection, error flags and self refresh
 sim_ft_ecc32_dff_reset             : tb_ft, USE_ECC, 32 bits - ft_dff reset value, no error flag
 sim_ft_ecc32_dff_reset_fault       : tb_ft, USE_ECC, 32 bits - ft_dff asynchronous reset after a fault
@@ -73,7 +74,6 @@ sim_ft_tmr_no_error                : tb_ft, USE_TMR, 4 bits - encoded word and d
 sim_ft_tmr_single                  : tb_ft, USE_TMR, 4 bits - every single bit flip of the encoded word
 sim_ft_tmr_sizes                   : tb_ft, USE_TMR, 4 bits - encoded_size and decoded_size of 1 to 502 data bits
 sim_ft_tmr_triple                  : tb_ft, USE_TMR, 4 bits - every triple of bit flips
-sim_pkg                            : tb_pkg - build only (scenarios of TESTS_LIST)
 sim_pkg_convert                    : tb_pkg - convert_pkg, onehot_to_integer, to_slv, to_stdulogic
 sim_pkg_ft_ranges                  : tb_pkg - ft_pkg, encode and decode on any index range
 sim_pkg_gray                       : tb_pkg - gray_pkg, bin2gray, gray2bin (every value of 1 to 8 bits)
