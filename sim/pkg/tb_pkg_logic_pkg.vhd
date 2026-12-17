@@ -8,11 +8,12 @@
 -- Description: Scenario logic of tb_pkg : reduce_and / reduce_or / reduce_xor
 --              (directed, 1 bit, ascending range, exhaustive on 8 bits
 --              against a reference), count_ones, mux2 (vector and natural),
---              reverse_bits (any index range)
+--              reverse_bits (any index range), active_high / active_low
 -------------------------------------------------------------------------------
 -- Revisions  :
 -- Date        Version  Author   Description
 -- 2026-11-20  1.0      mrosiere Created (split of tb_logic_pkg)
+-- 2026-12-17  1.1      mrosiere active_high, active_low
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -103,6 +104,21 @@ package body tb_pkg_logic_pkg is
     v_asc8 := x"C4";
     v_asc8 := reverse_bits(v_asc8);
     check_value(std_logic_vector(v_asc8), x"23", ERROR, "reverse_bits(0 to 7)", C_TB_SCOPE);
+
+    log(ID_SEQUENCER, "active_high / active_low", C_TB_SCOPE);
+    check_value(active_high('0', "high"), '0', ERROR, "active_high('0', high)", C_TB_SCOPE);
+    check_value(active_high('1', "high"), '1', ERROR, "active_high('1', high)", C_TB_SCOPE);
+    check_value(active_high('0', "low" ), '1', ERROR, "active_high('0', low)" , C_TB_SCOPE);
+    check_value(active_high('1', "low" ), '0', ERROR, "active_high('1', low)" , C_TB_SCOPE);
+    check_value(active_low ('0', "high"), '1', ERROR, "active_low('0', high)" , C_TB_SCOPE);
+    check_value(active_low ('1', "high"), '0', ERROR, "active_low('1', high)" , C_TB_SCOPE);
+    check_value(active_low ('0', "low" ), '0', ERROR, "active_low('0', low)"  , C_TB_SCOPE);
+    check_value(active_low ('1', "low" ), '1', ERROR, "active_low('1', low)"  , C_TB_SCOPE);
+    v_vec := x"C4";
+    check_value(active_high(v_vec, "high"), x"C4", ERROR, "active_high(C4, high)", C_TB_SCOPE);
+    check_value(active_high(v_vec, "low" ), x"3B", ERROR, "active_high(C4, low)" , C_TB_SCOPE);
+    check_value(active_low (v_vec, "high"), x"3B", ERROR, "active_low(C4, high)" , C_TB_SCOPE);
+    check_value(active_low (v_vec, "low" ), x"C4", ERROR, "active_low(C4, low)"  , C_TB_SCOPE);
   end procedure;
 
 end package body tb_pkg_logic_pkg;

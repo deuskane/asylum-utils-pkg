@@ -52,9 +52,11 @@ CAPI=2:
 # 2026-11-27  1.12.0   mrosiere gray_pkg   : bin2gray, gray2bin ; tb_pkg gray
 # 2026-12-10  1.12.1   mrosiere core       : one target per scenario in every
 #                                            tb_ft configuration
+# 2026-12-17  1.13.0   mrosiere logic_pkg  : active_high, active_low (from PicoSoC_pkg);
+#                                            tb_pkg logic
 #-----------------------------------------------------------------------------
 
-name        : asylum:utils:pkg:1.12.1
+name        : asylum:utils:pkg:1.13.0
 description : VHDL Utility Package
 
 #=========================================
@@ -978,7 +980,7 @@ targets:
   sim_pkg_logic:
   #---------------------------------------
     << : *sim_pkg
-    description     : tb_pkg - logic_pkg, reductions, count_ones, mux2, reverse_bits
+    description     : tb_pkg - logic_pkg, reductions, count_ones, mux2, reverse_bits, active_high / active_low
     parameters      :
       - TESTS_LIST=logic
 

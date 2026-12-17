@@ -91,7 +91,7 @@ Every file of [hdl/](hdl/) is compiled in library `asylum` (fileset `hdl` of [ut
 | `types_pkg` | [hdl/types_pkg.vhd](hdl/types_pkg.vhd) | `naturals_t` (array of natural); `sbi_pkg` and `pbi_pkg` export it again through an alias, so you can use the three packages together |
 | `math_pkg` | [hdl/math_pkg.vhd](hdl/math_pkg.vhd) | `log2` (rounded down), `clog2` (rounded up, `clog2(0) = clog2(1) = 0`), `max` / `min` (and `max2` / `min2`), `is_pow2` |
 | `gray_pkg` | [hdl/gray_pkg.vhd](hdl/gray_pkg.vhd) | `bin2gray` (`b xor (b >> 1)`), `gray2bin` (bit i = xor of the bits i and up): two consecutive values differ by one bit (also from the largest back to 0); any width and range, result `(length-1 downto 0)` |
-| `logic_pkg` | [hdl/logic_pkg.vhd](hdl/logic_pkg.vhd) | `sls_t`, `slvs_t` (unconstrained arrays); `reduce_and`, `reduce_or`, `reduce_xor`, `count_ones`; `mux2` (vector and natural); `reverse_bits` |
+| `logic_pkg` | [hdl/logic_pkg.vhd](hdl/logic_pkg.vhd) | `sls_t`, `slvs_t` (unconstrained arrays); `reduce_and`, `reduce_or`, `reduce_xor`, `count_ones`; `mux2` (vector and natural); `reverse_bits`; `active_high` / `active_low` (signal of a given polarity, `"high"` or `"low"`, seen active high / active low) |
 | `convert_pkg` | [hdl/convert_pkg.vhd](hdl/convert_pkg.vhd) | `to_stdulogic` (boolean), `to_slv` (natural, size), `onehot_to_integer` (position from the low index, -1 if not one-hot) |
 | `string_pkg` | [hdl/string_pkg.vhd](hdl/string_pkg.vhd) | `string_eq` / `string_ne` (compare by position), `to_string` (std_logic, std_logic_vector), `list_length` / `list_item` / `list_contains` (separator `','` by default) |
 | `sbi_pkg` | [hdl/sbi_pkg.vhd](hdl/sbi_pkg.vhd) | `sbi_ini_t` (`cs`, `re`, `we`, `addr`, `wdata`), `sbi_tgt_t` (`ready`, `rdata`, `info.name`), arrays `sbi_inis_t` / `sbi_tgts_t`; `to_sbi_name` (`NAME_MAX_LEN` = 16), `sbi_ini_null` / `sbi_tgt_null`, `"and"` / `"or"` / `"xor"`, `"or"` of an array of targets, `"="` / `"/="` of requests, `vote` of three requests or of three responses |
@@ -299,7 +299,7 @@ The scenarios are chosen at run time with the generic `TESTS_LIST`: names separa
 
 | Name | Checks | Description |
 |------|--------|-------------|
-| `logic` | 1052 | `reduce_and` / `reduce_or` / `reduce_xor` (directed, 1 bit, ascending range, exhaustive on 8 bits against a reference), `count_ones`, `mux2`, `reverse_bits` on any index range |
+| `logic` | 1064 | `reduce_and` / `reduce_or` / `reduce_xor` (directed, 1 bit, ascending range, exhaustive on 8 bits against a reference), `count_ones`, `mux2`, `reverse_bits` on any index range, `active_high` / `active_low` |
 | `convert` | 9 | `onehot_to_integer` on any index range, `to_slv`, `to_stdulogic` |
 | `math` | 23 | `clog2` / `log2` up to `natural'high`, `max` / `min`, `is_pow2` |
 | `gray` | 1032 | `bin2gray` / `gray2bin`: known values, every value of 1 to 8 bits (`gray2bin(bin2gray(n)) = n`, one bit changes to the next value and from the largest back to 0, all codes distinct), argument of ascending range |
@@ -321,7 +321,7 @@ The testbenches were checked with 84 mutants of the RTL (one change in a copy of
 | `sim_ft_ecc32_<name>` | `tb_ft_cfg` | One target per scenario that applies to ECC: `sim_ft_ecc32_no_error`, `_single`, `_double`, `_ecc_syndrome`, `_sizes`, `_empty_word`, `_dff_reset`, `_dff_write`, `_dff_inject`, `_dff_reset_fault` (4043 checks in all) |
 | `sim_ft_<config>_<name>` | `tb_ft_cfg` | The other configurations of `tb_ft` (table below): one target per scenario that applies, e.g. `sim_ft_tmr_triple`, `sim_ft_ecc4_ecc_syndrome` |
 | `_sim_pkg` | `tb_pkg` | Build and elaboration of `tb_pkg` only (`TESTS_LIST` empty, no check) |
-| `sim_pkg_<name>` | `tb_pkg` | One target per scenario: `sim_pkg_logic`, `_convert`, `_math`, `_gray`, `_string`, `_list`, `_sbi`, `_pbi`, `_ft_ranges` (3455 checks in all) |
+| `sim_pkg_<name>` | `tb_pkg` | One target per scenario: `sim_pkg_logic`, `_convert`, `_math`, `_gray`, `_string`, `_list`, `_sbi`, `_pbi`, `_ft_ranges` (3467 checks in all) |
 | `lint_ghdl` | `asylum.ft_enc_wrapper` | GHDL `-Wall` analysis of every package and elaboration of [syn/ft_enc_wrapper.vhd](syn/ft_enc_wrapper.vhd), which uses every package but `gray_pkg` (synthesized by the lint of `fifo_async` in asylum-component-fifo) |
 | `lint_ghdl_synth_<config>` | `asylum.ft_dff`, `asylum.ft_enc_wrapper`, `asylum.ft_dec_wrapper` | `ghdl --synth` check (no latch, synthesizable), 2 configurations per entity, 32 bits: `ft_dff_default` (`USE_NONE`), `ft_dff_ecc` (`USE_ECC`, `SELF_REFRESH`), `ft_enc_parity_odd`, `ft_enc_ecc`, `ft_dec_tmr`, `ft_dec_ecc` |
 | `syn_<config>` | same | Synthesis with Yosys, Artix-7 and sky130 (see [Resources](#resources)), same 6 configurations as `lint_ghdl_synth_<config>` |
@@ -359,13 +359,13 @@ To run a list of scenarios, build the testbench once, then run the list without 
 
 ```bash
 make _sim_ft_ecc32               # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target _sim_ft_ecc32 asylum:utils:pkg:1.12.1 --TESTS_LIST=single,dff_inject --FT_ALGO=USE_TMR --WIDTH=8
+fusesoc --cores-root . run --build-root build --no-export --run --target _sim_ft_ecc32 asylum:utils:pkg:1.13.0 --TESTS_LIST=single,dff_inject --FT_ALGO=USE_TMR --WIDTH=8
 ```
 
 or in the build directory of the target. `EXTRA_OPTIONS` replaces every generic set by the target: repeat the generics of the configuration, else their default values apply:
 
 ```bash
-cd build/asylum_utils_pkg_1.12.1/_sim_ft_ecc32-ghdl
+cd build/asylum_utils_pkg_1.13.0/_sim_ft_ecc32-ghdl
 make run EXTRA_OPTIONS="-gTESTS_LIST=single,dff_inject -gFT_ALGO=USE_ECC -gWIDTH=32"
 ```
 
@@ -383,7 +383,7 @@ Outside the CI, GHDL writes a waveform `dut.fst`.
 
 The `hdl` fileset depends on nothing but IEEE. The two `asylum:utils` cores above are small cores without dependency: this library cannot depend on `asylum:utils:generators` (cycle generators -> fifo -> ram -> pkg).
 
-Used by almost every Asylum IP; the testbenches with `TESTS_LIST` need >= 1.10.0 (`list_length`, `list_item`, `list_contains`), `vote` of `sbi_pkg` >= 1.11.0, `gray_pkg` >= 1.12.0. All the IPs: [asylum-project](https://github.com/deuskane/asylum-project).
+Used by almost every Asylum IP; the testbenches with `TESTS_LIST` need >= 1.10.0 (`list_length`, `list_item`, `list_contains`), `vote` of `sbi_pkg` >= 1.11.0, `gray_pkg` >= 1.12.0, `active_high` / `active_low` of `logic_pkg` >= 1.13.0. All the IPs: [asylum-project](https://github.com/deuskane/asylum-project).
 
 ## License
 
