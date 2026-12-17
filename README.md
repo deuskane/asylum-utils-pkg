@@ -186,6 +186,7 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)), one
 |---|---|---|---|---|---|---|---|---|---|
 | `syn_ft_dff_default` (`ft_dff`, `USE_NONE`) | 1 | 0 | 32 | 0 | 0 | 0 | 0 | 1161.11 | 0.309 |
 | `syn_ft_dff_ecc` (`ft_dff`, `USE_ECC`, `SELF_REFRESH`) | 174 | 0 | 39 | 0 | 37 | 0 | 0 | 4848.40 | 1.292 |
+| `syn_ft_dff_tmr` (`ft_dff`, `USE_TMR`, `SELF_REFRESH`) | 90 | 0 | 96 | 0 | 0 | 0 | 0 | 4300.37 | 1.146 |
 | `syn_ft_enc_parity_odd` (`ft_enc`, `USE_PARITY_ODD`) | 9 | 0 | 0 | 0 | 6 | 0 | 0 | 271.51 | 0.072 |
 | `syn_ft_enc_ecc` (`ft_enc`, `USE_ECC`) | 24 | 0 | 0 | 0 | 10 | 0 | 0 | 855.82 | 0.228 |
 | `syn_ft_dec_tmr` (`ft_dec`, `USE_TMR`) | 54 | 0 | 0 | 0 | 0 | 0 | 0 | 817.03 | 0.218 |
@@ -197,7 +198,7 @@ Figures of the `syn_*` targets (`make nonreg_syn`, see [Targets](#targets)), one
 
 ³ Area in thousands of NAND2 gate equivalents (`sky130_fd_sc_hd__nand2_1` = 3.7536 µm²).
 
-There is no `ft_dff` TMR configuration: Yosys merges the three copies of each bit of the TMR register (same D, enable and reset) despite the `keep` attribute, 32 flip-flops instead of 96, so its figure would be the one of an unprotected register. A tool that honours the attributes of `ft_dff` (`dont_touch`, `syn_preserve`, `preserve`) should keep the 96 flip-flops; check the register count in its report.
+The TMR register keeps its 3 x 32 flip-flops because `asylum:utils:yosys_synth` >= 1.1.2 applies the `keep` attribute of `ft_dff` to them: without it, Yosys merges the three copies of a bit (same D, enable and reset) into one, and the vote and the error flags become constant (32 flip-flops, an unprotected register). A vendor tool does the same if it ignores the attributes of `ft_dff` (`dont_touch`, `syn_preserve`, `preserve`, `keep`): check the register count in its report.
 
 The `emu_ng_medium_ft_dff_*` targets synthesize [syn/top_ft_dff.vhd](syn/top_ft_dff.vhd) (`ft_dff` between input and output registers, 32 bits) with NanoXplore NXmap for the NG-MEDIUM; NXmap is not in the CI image, so no figure is given here.
 
@@ -323,8 +324,8 @@ The testbenches were checked with 84 mutants of the RTL (one change in a copy of
 | `_sim_pkg` | `tb_pkg` | Build and elaboration of `tb_pkg` only (`TESTS_LIST` empty, no check) |
 | `sim_pkg_<name>` | `tb_pkg` | One target per scenario: `sim_pkg_logic`, `_convert`, `_math`, `_gray`, `_string`, `_list`, `_sbi`, `_pbi`, `_ft_ranges` (3467 checks in all) |
 | `lint_ghdl` | `asylum.ft_enc_wrapper` | GHDL `-Wall` analysis of every package and elaboration of [syn/ft_enc_wrapper.vhd](syn/ft_enc_wrapper.vhd), which uses every package but `gray_pkg` (synthesized by the lint of `fifo_async` in asylum-component-fifo) |
-| `lint_ghdl_synth_<config>` | `asylum.ft_dff`, `asylum.ft_enc_wrapper`, `asylum.ft_dec_wrapper` | `ghdl --synth` check (no latch, synthesizable), 2 configurations per entity, 32 bits: `ft_dff_default` (`USE_NONE`), `ft_dff_ecc` (`USE_ECC`, `SELF_REFRESH`), `ft_enc_parity_odd`, `ft_enc_ecc`, `ft_dec_tmr`, `ft_dec_ecc` |
-| `syn_<config>` | same | Synthesis with Yosys, Artix-7 and sky130 (see [Resources](#resources)), same 6 configurations as `lint_ghdl_synth_<config>` |
+| `lint_ghdl_synth_<config>` | `asylum.ft_dff`, `asylum.ft_enc_wrapper`, `asylum.ft_dec_wrapper` | `ghdl --synth` check (no latch, synthesizable), 2 or 3 configurations per entity, 32 bits: `ft_dff_default` (`USE_NONE`), `ft_dff_ecc` (`USE_ECC`, `SELF_REFRESH`), `ft_dff_tmr` (`USE_TMR`, `SELF_REFRESH`), `ft_enc_parity_odd`, `ft_enc_ecc`, `ft_dec_tmr`, `ft_dec_ecc` |
+| `syn_<config>` | same | Synthesis with Yosys, Artix-7 and sky130 (see [Resources](#resources)), same 7 configurations as `lint_ghdl_synth_<config>` |
 | `emu_ng_medium_ft_dff_<algo>` | `top_ft_dff` | NanoXplore NXmap synthesis for the NG-MEDIUM (`none`, `parity_odd`, `parity_even`, `tmr`, `ecc`), 32 bits; needs NXmap, not run by the CI |
 
 Each scenario of each configuration is its own target `sim_<config>_<name>`: one CI job per scenario, a failure is isolated, and each run starts from reset. The reference configuration of a testbench also has a build-only base target (`_sim_ft_ecc32`, `_sim_pkg`). No target runs a whole list: give one with `--TESTS_LIST` (see [How to Run](#how-to-run)). FuseSoC replaces the `parameters` list of an inherited target, so each target repeats the generics of its configuration.
@@ -359,13 +360,13 @@ To run a list of scenarios, build the testbench once, then run the list without 
 
 ```bash
 make _sim_ft_ecc32               # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target _sim_ft_ecc32 asylum:utils:pkg:1.13.0 --TESTS_LIST=single,dff_inject --FT_ALGO=USE_TMR --WIDTH=8
+fusesoc --cores-root . run --build-root build --no-export --run --target _sim_ft_ecc32 asylum:utils:pkg:1.13.1 --TESTS_LIST=single,dff_inject --FT_ALGO=USE_TMR --WIDTH=8
 ```
 
 or in the build directory of the target. `EXTRA_OPTIONS` replaces every generic set by the target: repeat the generics of the configuration, else their default values apply:
 
 ```bash
-cd build/asylum_utils_pkg_1.13.0/_sim_ft_ecc32-ghdl
+cd build/asylum_utils_pkg_1.13.1/_sim_ft_ecc32-ghdl
 make run EXTRA_OPTIONS="-gTESTS_LIST=single,dff_inject -gFT_ALGO=USE_ECC -gWIDTH=32"
 ```
 
@@ -378,7 +379,7 @@ Outside the CI, GHDL writes a waveform `dut.fst`.
 | Core | Repository | Purpose |
 |------|------------|---------|
 | `asylum:utils:ghdl_synth` | [asylum-utils-generators](https://github.com/deuskane/asylum-utils-generators) | `ghdl --synth` check of the `lint_ghdl_synth_*` targets |
-| `asylum:utils:yosys_synth` | [asylum-utils-generators](https://github.com/deuskane/asylum-utils-generators) | Yosys synthesis of the `syn_*` targets (Artix-7 and sky130) |
+| `asylum:utils:yosys_synth` | [asylum-utils-generators](https://github.com/deuskane/asylum-utils-generators) | Yosys synthesis of the `syn_*` targets (Artix-7 and sky130), >= 1.1.2 (attribute `keep` of `ft_dff`) |
 | `bitvis:verification:uvvm` | [UVVM](https://github.com/UVVM/UVVM) | Verification library of the testbenches |
 
 The `hdl` fileset depends on nothing but IEEE. The two `asylum:utils` cores above are small cores without dependency: this library cannot depend on `asylum:utils:generators` (cycle generators -> fifo -> ram -> pkg).
