@@ -11,6 +11,7 @@ lint_ghdl_synth_ft_dec_ecc         : Synthesis check of ft_dec_wrapper, USE_ECC,
 lint_ghdl_synth_ft_dec_tmr         : Synthesis check of ft_dec_wrapper, USE_TMR, 32 bits
 lint_ghdl_synth_ft_dff_default     : Synthesis check of ft_dff, USE_NONE, 32 bits (default generics)
 lint_ghdl_synth_ft_dff_ecc         : Synthesis check of ft_dff, USE_ECC with SELF_REFRESH, 32 bits
+lint_ghdl_synth_ft_dff_tmr         : Synthesis check of ft_dff, USE_TMR with SELF_REFRESH, 32 bits
 lint_ghdl_synth_ft_enc_ecc         : Synthesis check of ft_enc_wrapper, USE_ECC, 32 bits
 lint_ghdl_synth_ft_enc_parity_odd  : Synthesis check of ft_enc_wrapper, USE_PARITY_ODD, 32 bits
 sim                                : Default Target for Simulation (base of the sim_* targets)
@@ -87,6 +88,7 @@ syn_ft_dec_ecc                     : Synthesis (Artix-7, sky130) of ft_dec_wrapp
 syn_ft_dec_tmr                     : Synthesis (Artix-7, sky130) of ft_dec_wrapper, USE_TMR, 32 bits
 syn_ft_dff_default                 : Synthesis (Artix-7, sky130) of ft_dff, USE_NONE, 32 bits (default generics)
 syn_ft_dff_ecc                     : Synthesis (Artix-7, sky130) of ft_dff, USE_ECC with SELF_REFRESH, 32 bits
+syn_ft_dff_tmr                     : Synthesis (Artix-7, sky130) of ft_dff, USE_TMR with SELF_REFRESH, 32 bits
 syn_ft_enc_ecc                     : Synthesis (Artix-7, sky130) of ft_enc_wrapper, USE_ECC, 32 bits
 syn_ft_enc_parity_odd              : Synthesis (Artix-7, sky130) of ft_enc_wrapper, USE_PARITY_ODD, 32 bits
 

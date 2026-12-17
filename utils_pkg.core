@@ -54,9 +54,11 @@ CAPI=2:
 #                                            tb_ft configuration
 # 2026-12-17  1.13.0   mrosiere logic_pkg  : active_high, active_low (from PicoSoC_pkg);
 #                                            tb_pkg logic
+# 2026-12-17  1.13.1   mrosiere core       : lint_ghdl_synth_ft_dff_tmr, syn_ft_dff_tmr
+#                                            (asylum:utils:yosys_synth >= 1.1.2)
 #-----------------------------------------------------------------------------
 
-name        : asylum:utils:pkg:1.13.0
+name        : asylum:utils:pkg:1.13.1
 description : VHDL Utility Package
 
 #=========================================
@@ -168,7 +170,7 @@ filesets:
   #---------------------------------------
     # yosys_synth.sh / yosys_synth.mk / yosys_synth.py (pre_run hook of syn_*)
     depend       :
-      - asylum:utils:yosys_synth
+      - ">=asylum:utils:yosys_synth:1.1.2" # keep of ft_dff applied to its flip-flops (TMR)
 
 #=========================================
 targets:
@@ -221,6 +223,16 @@ targets:
     toplevel        : asylum.ft_dff
     parameters      :
       - FT_ALGO=USE_ECC
+      - SELF_REFRESH=true
+
+  #---------------------------------------
+  lint_ghdl_synth_ft_dff_tmr :
+  #---------------------------------------
+    << : *lint_ghdl_synth
+    description     : Synthesis check of ft_dff, USE_TMR with SELF_REFRESH, 32 bits
+    toplevel        : asylum.ft_dff
+    parameters      :
+      - FT_ALGO=USE_TMR
       - SELF_REFRESH=true
 
   #---------------------------------------
@@ -285,6 +297,16 @@ targets:
     toplevel        : asylum.ft_dff
     parameters      :
       - FT_ALGO=USE_ECC
+      - SELF_REFRESH=true
+
+  #---------------------------------------
+  syn_ft_dff_tmr :
+  #---------------------------------------
+    << : *syn
+    description     : Synthesis (Artix-7, sky130) of ft_dff, USE_TMR with SELF_REFRESH, 32 bits
+    toplevel        : asylum.ft_dff
+    parameters      :
+      - FT_ALGO=USE_TMR
       - SELF_REFRESH=true
 
   #---------------------------------------
